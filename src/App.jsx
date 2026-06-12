@@ -1,472 +1,330 @@
-import React from "react";
+import React, { useMemo, useState } from 'react'
 import {
-  AlertTriangle,
-  Archive,
-  ArrowDownUp,
-  BarChart3,
-  BatteryCharging,
-  Boxes,
-  Camera,
-  CheckCircle2,
-  ChevronLeft,
+  ArrowLeft,
+  Box,
+  ChevronDown,
   ChevronRight,
-  CircleDollarSign,
-  ClipboardCheck,
-  DatabaseBackup,
-  Layers,
-  LayoutGrid,
-  PackagePlus,
+  Copy,
+  Download,
+  FileText,
+  Hand,
+  Image,
+  Menu,
+  Minus,
+  MoreHorizontal,
+  MousePointer2,
+  Palette,
+  PenLine,
   Plus,
-  QrCode,
-  Search,
-  Settings,
-  ShieldCheck,
-  Smartphone,
-  Tag,
-  TrendingUp,
-  UserRound,
-} from "lucide-react";
+  Printer,
+  Redo2,
+  Share2,
+  Sparkles,
+  Star,
+  Undo2,
+  Upload,
+  ZoomIn
+} from 'lucide-react'
 
-const tabs = [
-  { id: "dashboard", label: "总览", icon: LayoutGrid },
-  { id: "stockIn", label: "入库", icon: PackagePlus },
-  { id: "products", label: "商品", icon: Boxes },
-  { id: "audit", label: "盘点", icon: ClipboardCheck },
-  { id: "reports", label: "报表", icon: BarChart3 },
-];
+const suggestions = [
+  'Design batch printing interface',
+  'Add more printer configuration options',
+  'Refine thermal label contrast'
+]
 
-const stats = [
-  { label: "配件总数", value: "1,248", icon: Archive },
-  { label: "库存总量", value: "45,902", icon: TrendingUp },
-];
-
-const actions = [
-  { label: "入库", icon: PackagePlus, view: "stockIn" },
-  { label: "出库", icon: ArrowDownUp, view: "products" },
-  { label: "批量出库", icon: Layers, view: "audit" },
-  { label: "商品管理", icon: Boxes, view: "products" },
-  { label: "分类管理", icon: Tag, view: "categories" },
-  { label: "数据统计", icon: BarChart3, view: "reports" },
-];
-
-const products = [
+const designNotes = [
   {
-    name: "透明硅胶保护壳",
-    meta: "iPhone 15 Pro • Apple",
-    count: 142,
-    state: "在库充足",
-    tone: "success",
-    color: "from-sky-100 to-cyan-50",
+    title: 'Task-Focused Layout',
+    text: 'Printer settings-including device selection, label sizing, and a quantity stepper-are grouped into a clean list for quick adjustment.'
   },
   {
-    name: "快充电池模组",
-    meta: "iPhone 14 • 南方科技",
-    count: 18,
-    state: "低库存",
-    tone: "danger",
-    color: "from-amber-100 to-orange-50",
-  },
-  {
-    name: "OLED 屏幕总成",
-    meta: "iPhone 13 • 全新原装",
-    count: 76,
-    state: "在库充足",
-    tone: "success",
-    color: "from-violet-100 to-fuchsia-50",
-  },
-  {
-    name: "后壳总成 午夜色",
-    meta: "iPhone 15 • 后壳报价",
-    count: 31,
-    state: "待复核",
-    tone: "warning",
-    color: "from-slate-100 to-zinc-50",
-  },
-];
+    title: 'Primary Interaction',
+    text: "The 'Print' action is placed in the primary thumb zone at the bottom, accompanied by a 'Save as PDF' option for digital record-keeping."
+  }
+]
 
-const categories = [
-  { name: "屏幕报价", count: 356, icon: Smartphone, accent: "bg-blue-50 text-primary" },
-  { name: "电池报价", count: 214, icon: BatteryCharging, accent: "bg-green-50 text-success" },
-  { name: "后壳报价", count: 168, icon: ShieldCheck, accent: "bg-purple-50 text-tertiary" },
-  { name: "颜色与报价", count: 96, icon: CircleDollarSign, accent: "bg-orange-50 text-warning" },
-];
+const qrCells = Array.from({ length: 25 }, (_, index) => index)
 
-const audits = [
-  { title: "A区 03号架", detail: "待盘点 58 件", progress: 78 },
-  { title: "屏幕报价分类", detail: "差异 3 件", progress: 42 },
-  { title: "电池数据管理", detail: "待复核 12 件", progress: 61 },
-];
-
-const reportRows = [
-  ["今日入库", "326", "+18%"],
-  ["今日出库", "284", "+7%"],
-  ["库存预警", "14", "-3"],
-];
-
-function IconButton({ children, label, onClick }) {
+function IconButton({ children, label, active = false, disabled = false }) {
   return (
     <button
+      type="button"
       aria-label={label}
-      className="grid h-9 w-9 place-items-center rounded-full text-text-secondary transition active:scale-95 hover:bg-surface-high/70"
-      onClick={onClick}
+      disabled={disabled}
       title={label}
+      className={`grid h-9 w-9 place-items-center rounded-full border transition ${
+        active
+          ? 'border-ios-ink bg-ios-ink text-white shadow-soft'
+          : 'border-black/10 bg-white/70 text-ios-ink hover:bg-white'
+      } ${disabled ? 'cursor-not-allowed opacity-35' : ''}`}
     >
       {children}
     </button>
-  );
+  )
 }
 
-function TopBar({ title, subtitle, back, onBack }) {
+function TopBar() {
   return (
-    <header className="glass sticky top-0 z-20 border-b border-outline-soft/40 px-4 pb-3 pt-4">
-      <div className="flex items-center justify-between">
-        {back ? (
-          <button className="flex items-center gap-1 text-primary active:opacity-70" onClick={onBack}>
-            <ChevronLeft size={24} />
-            <span className="text-[17px]">返回</span>
-          </button>
-        ) : (
-          <IconButton label="设置">
-            <Settings size={21} />
-          </IconButton>
-        )}
-        <div className="text-center">
-          <p className="text-[13px] leading-[18px] text-text-secondary">{subtitle}</p>
-          <h1 className="text-[17px] font-semibold leading-[22px]">{title}</h1>
+    <header className="fixed left-0 right-0 top-0 z-30 flex h-16 items-center justify-between px-5 md:px-7">
+      <div className="flex items-center gap-3">
+        <button className="grid h-10 w-12 place-items-center rounded-full border border-black/10 bg-white/70 shadow-sm backdrop-blur-xl">
+          <Menu size={20} />
+        </button>
+        <div className="max-w-[150px] truncate text-sm font-semibold tracking-normal text-ios-ink sm:max-w-none">
+          Smart Project Title Generator
         </div>
-        <div className="grid h-9 w-9 place-items-center rounded-full bg-surface-high text-[12px] font-semibold text-primary">
-          <UserRound size={19} />
-        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        <IconButton label="状态">
+          <Sparkles size={17} />
+        </IconButton>
+        <IconButton label="预览" disabled>
+          <ZoomIn size={16} />
+        </IconButton>
+        <button className="flex h-10 items-center gap-2 rounded-full border border-black/10 bg-white/75 px-3 text-sm font-semibold shadow-sm backdrop-blur-xl sm:px-4">
+          <Download size={17} />
+          <span className="hidden sm:inline">导出</span>
+        </button>
+        <button className="flex h-10 items-center gap-2 rounded-full border border-black/10 bg-white/75 px-3 text-sm font-semibold shadow-sm backdrop-blur-xl sm:px-4">
+          <Share2 size={17} />
+          <span className="hidden sm:inline">共享</span>
+        </button>
+        <button className="grid h-10 w-10 place-items-center rounded-full bg-[conic-gradient(from_120deg,#ff9500,#007aff,#34c759,#af52de,#ff3b30,#ff9500)] p-1 shadow-soft">
+          <span className="grid h-full w-full place-items-center rounded-full bg-ios-ink text-[10px] font-bold text-white">HS</span>
+        </button>
       </div>
     </header>
-  );
+  )
 }
 
-function Section({ title, children, action }) {
+function SidePanel() {
   return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between px-1">
-        <h2 className="text-[17px] font-semibold leading-[22px]">{title}</h2>
-        {action}
+    <aside className="desktop-side-panel fixed bottom-20 left-4 top-20 z-10 w-[280px] rounded-2xl border border-black/10 bg-[#e9e9ee]/90 p-4 shadow-soft backdrop-blur-xl">
+      <div className="mb-7 h-4 w-9 rounded-full bg-black">
+        <div className="flex h-full items-center justify-center gap-1">
+          <span className="h-1 w-1 rounded-full bg-white" />
+          <span className="h-1 w-1 rounded-full bg-white" />
+        </div>
       </div>
-      {children}
-    </section>
-  );
+      <button className="mb-4 flex w-full items-center justify-between rounded-2xl border border-black/10 bg-white/45 px-3 py-3 text-left text-sm text-ios-gray">
+        <span className="flex items-center gap-2">
+          <span className="grid h-5 w-5 place-items-center rounded-full bg-[conic-gradient(#ff9500,#007aff,#34c759,#ff3b30,#ff9500)] text-[8px] text-white">●</span>
+          设计标签打印预览界面
+        </span>
+        <span className="flex items-center gap-2">
+          <Copy size={14} />
+          <ChevronDown size={15} />
+        </span>
+      </button>
+      <div className="space-y-4 text-[15px] leading-6 text-ios-ink">
+        {designNotes.map((note) => (
+          <p key={note.title}>
+            <span className="mr-1 text-lg leading-none">•</span>
+            <strong>{note.title}:</strong> {note.text}
+          </p>
+        ))}
+        <p>
+          This addition completes the operational loop of your inventory system. Would you like to refine the printer
+          settings or perhaps design a <strong>"Batch Printing"</strong> interface for multiple items?
+        </p>
+      </div>
+    </aside>
+  )
 }
 
-function Card({ children, className = "" }) {
-  return <div className={`rounded-2xl bg-surface-primary shadow-soft ${className}`}>{children}</div>;
-}
+function Toolbar() {
+  const tools = [
+    [MousePointer2, '选择', false],
+    [Box, '框选', false],
+    [PenLine, '绘制', false],
+    [Hand, '平移', true],
+    [Image, '图片', false],
+    [Palette, '颜色', false],
+    [Star, '收藏', false]
+  ]
 
-function SearchBar({ placeholder = "搜索配件、型号或条码" }) {
   return (
-    <label className="relative block">
-      <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" size={19} />
-      <input
-        className="h-10 w-full rounded-xl border-0 bg-surface-high py-2 pl-10 pr-3 text-[15px] outline-none ring-0 placeholder:text-text-secondary focus:ring-2 focus:ring-primary/45"
-        placeholder={placeholder}
-      />
-    </label>
-  );
-}
-
-function ProductRow({ item }) {
-  const tone = {
-    success: "text-success",
-    warning: "text-warning",
-    danger: "text-danger",
-  }[item.tone];
-  return (
-    <div className="flex min-h-[68px] items-center gap-3 border-b border-outline-soft/35 px-4 py-3 last:border-b-0">
-      <div className={`h-11 w-11 rounded-lg bg-gradient-to-br ${item.color}`} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[17px] font-semibold leading-[22px]">{item.name}</p>
-        <p className="truncate text-[15px] leading-[20px] text-text-secondary">{item.meta}</p>
-      </div>
-      <div className="text-right">
-        <p className="text-[17px] font-semibold leading-[22px]">{item.count}</p>
-        <p className={`text-[13px] leading-[18px] ${tone}`}>{item.state}</p>
-      </div>
-      <ChevronRight className="text-outline-soft" size={18} />
+    <div className="floating-tools fixed right-4 top-[190px] z-20 flex flex-col gap-2 rounded-full border border-black/10 bg-white/70 p-2 shadow-soft backdrop-blur-xl">
+      {tools.map(([Icon, label, active]) => (
+        <IconButton key={label} label={label} active={active}>
+          <Icon size={18} />
+        </IconButton>
+      ))}
     </div>
-  );
+  )
 }
 
-function Dashboard({ setView }) {
+function LabelCard() {
   return (
-    <>
-      <TopBar title="Inventory" subtitle="Smart Inventory" />
-      <main className="space-y-6 px-4 pb-28 pt-6">
+    <section className="mx-auto w-[172px] rounded-sm bg-white px-3 py-3 shadow-[0_12px_24px_rgba(28,28,30,0.08)]">
+      <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="text-[34px] font-bold leading-[41px]">库存总览</h2>
-          <p className="mt-1 text-[15px] leading-[20px] text-text-secondary">手机配件、报价、库存和盘点集中管理</p>
+          <h2 className="text-[13px] font-extrabold leading-[15px] tracking-normal text-black">iPhone 15 Pro Back Shell</h2>
+          <p className="mt-1 text-[6px] font-semibold uppercase tracking-[0.08em] text-neutral-500">SHE-IP15P-NAT</p>
+          <p className="mt-1 text-[6px] text-neutral-500">Color: Natural Titanium</p>
         </div>
-        <section className="grid grid-cols-2 gap-4">
-          {stats.map((stat) => {
-            const Icon = stat.icon;
-            return (
-              <Card className="flex h-32 flex-col justify-between p-4" key={stat.label}>
-                <Icon className="text-text-secondary" size={24} />
-                <div>
-                  <p className="text-[15px] leading-[20px] text-text-secondary">{stat.label}</p>
-                  <p className="text-[28px] font-bold leading-[34px]">{stat.value}</p>
-                </div>
-              </Card>
-            );
-          })}
-          <Card className="col-span-2 flex items-center justify-between p-4">
-            <div className="flex items-center gap-3">
-              <div className="grid h-11 w-11 place-items-center rounded-full bg-red-50 text-danger">
-                <AlertTriangle size={23} />
-              </div>
-              <div>
-                <p className="text-[15px] leading-[20px] text-text-secondary">低库存配件数量</p>
-                <p className="text-[17px] font-semibold leading-[22px] text-danger">14 项亟需补货</p>
-              </div>
-            </div>
-            <ChevronRight className="text-outline-soft" size={20} />
-          </Card>
-        </section>
-        <Section title="快捷操作">
-          <Card className="grid grid-cols-3 gap-y-6 p-4">
-            {actions.map((action) => {
-              const Icon = action.icon;
-              return (
-                <button className="flex flex-col items-center gap-2 active:opacity-70" key={action.label} onClick={() => setView(action.view)}>
-                  <span className="grid h-12 w-12 place-items-center rounded-full bg-blue-50 text-primary">
-                    <Icon size={22} />
-                  </span>
-                  <span className="text-[13px] leading-[18px]">{action.label}</span>
+        <div className="h-11 w-11 shrink-0 rounded bg-white p-1 ring-1 ring-black/10">
+          <div className="qr-grid h-full w-full">
+            {qrCells.map((cell) => (
+              <span key={cell} />
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="mt-4 flex items-end justify-between border-t border-dashed border-neutral-300 pt-2">
+        <strong className="text-[18px] leading-none tracking-normal text-black">¥7999.00</strong>
+        <span className="text-[5px] text-neutral-400">2026-06-12</span>
+      </div>
+    </section>
+  )
+}
+
+function SettingRow({ icon, label, value, children }) {
+  return (
+    <div className="flex min-h-[42px] items-center gap-3 border-b border-black/5 px-3 last:border-b-0">
+      <span className="grid h-7 w-7 place-items-center rounded-lg bg-ios-grouped text-ios-blue">{icon}</span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[11px] font-semibold text-ios-ink">{label}</p>
+        {value ? <p className="truncate text-[9px] text-ios-gray">{value}</p> : null}
+      </div>
+      {children || <ChevronRight size={15} className="text-ios-gray" />}
+    </div>
+  )
+}
+
+function PhonePreview() {
+  const [quantity, setQuantity] = useState(1)
+  const [size, setSize] = useState('40mm x 30mm')
+
+  const stepQuantity = (delta) => {
+    setQuantity((current) => Math.max(1, current + delta))
+  }
+
+  return (
+    <main className="relative z-10 mx-auto flex min-h-screen w-full max-w-[520px] flex-col items-center justify-center px-4 pb-28 pt-24">
+      <div className="mb-2 flex w-[205px] items-center gap-2 text-xs font-medium text-ios-gray">
+        <FileText size={14} />
+        标签打印预览 (V1)
+      </div>
+      <div className="phone-shell w-[205px] overflow-hidden rounded-[2px] border border-black/5 shadow-float">
+        <div className="flex h-11 items-center justify-between px-3 text-[8px] font-semibold text-ios-blue">
+          <ArrowLeft size={13} />
+          <span className="text-ios-ink">Print Preview</span>
+          <MoreHorizontal size={13} />
+        </div>
+        <div className="px-3 pb-5">
+          <LabelCard />
+          <p className="mt-3 text-center text-[7px] text-ios-gray">ⓘ Thermal preview (40mm x 30mm)</p>
+          <section className="mt-4 overflow-hidden rounded-lg bg-white shadow-[0_10px_26px_rgba(28,28,30,0.07)]">
+            <div className="px-3 pt-2 text-[7px] font-bold uppercase tracking-[0.12em] text-ios-gray">Printer Settings</div>
+            <SettingRow icon={<Printer size={14} />} label="Printer" value="Zebra ZD410" />
+            <SettingRow icon={<FileText size={14} />} label="Label Size">
+              <select
+                value={size}
+                onChange={(event) => setSize(event.target.value)}
+                className="rounded-md bg-transparent px-1 py-1 text-[10px] text-ios-gray outline-none"
+              >
+                <option>40mm x 30mm</option>
+                <option>50mm x 30mm</option>
+                <option>60mm x 40mm</option>
+              </select>
+              <ChevronRight size={15} className="text-ios-gray" />
+            </SettingRow>
+            <SettingRow icon={<Box size={14} />} label="Qty">
+              <div className="flex h-7 shrink-0 items-center overflow-hidden rounded-md bg-ios-grouped text-[11px] font-semibold">
+                <button className="grid h-7 w-7 place-items-center text-ios-gray" onClick={() => stepQuantity(-1)}>
+                  <Minus size={12} />
                 </button>
-              );
-            })}
-          </Card>
-        </Section>
-        <Section title="库存动态" action={<button className="text-[15px] text-primary">查看全部</button>}>
-          <Card className="divide-y divide-outline-soft/35">
-            {["iPhone 15 Pro 透明壳入库 +32", "OLED 屏幕总成出库 -8", "A区 03号架完成盘点"].map((event, index) => (
-              <div className="flex items-center gap-3 px-4 py-3" key={event}>
-                <CheckCircle2 className={index === 1 ? "text-warning" : "text-success"} size={22} />
-                <p className="flex-1 text-[15px] leading-[20px]">{event}</p>
-                <span className="text-[13px] text-text-secondary">{index + 1}h</span>
+                <span className="grid h-7 w-8 place-items-center border-x border-black/5">{quantity}</span>
+                <button className="grid h-7 w-7 place-items-center text-ios-blue" onClick={() => stepQuantity(1)}>
+                  <Plus size={12} />
+                </button>
               </div>
-            ))}
-          </Card>
-        </Section>
-      </main>
-    </>
-  );
-}
-
-function StockIn({ setView }) {
-  return (
-    <>
-      <TopBar title="入库操作" subtitle="库存事务" back onBack={() => setView("dashboard")} />
-      <main className="space-y-6 px-4 pb-28 pt-6">
-        <Card className="overflow-hidden">
-          {[
-            ["选择配件", "点击选择或扫描条码...", QrCode],
-            ["入库数量", "128", Plus],
-            ["存放货架", "A区 - 03号架", ChevronRight],
-            ["入库时间", "2026-06-11 11:30", ChevronRight],
-            ["操作人", "张三 (当前用户)", UserRound],
-          ].map(([label, value, Icon], index) => (
-            <div className="flex min-h-[62px] items-center justify-between border-b border-outline-soft/35 px-4 py-3 last:border-b-0" key={label}>
-              <div>
-                <p className="text-[13px] leading-[18px] text-text-secondary">{label}{index < 2 && <span className="text-danger"> *</span>}</p>
-                <p className="text-[17px] leading-[22px]">{value}</p>
-              </div>
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-blue-50 text-primary">
-                <Icon size={20} />
-              </span>
-            </div>
-          ))}
-        </Card>
-        <Card className="p-4">
-          <p className="mb-2 text-[13px] leading-[18px] text-text-secondary">备注</p>
-          <textarea className="h-28 w-full resize-none rounded-xl border-0 bg-surface-secondary p-3 text-[15px] outline-none focus:ring-2 focus:ring-primary/45" placeholder="添加本次入库说明" />
-        </Card>
-        <button className="h-[50px] w-full rounded-xl bg-primary text-[17px] font-semibold text-white shadow-soft active:scale-[0.99]">
-          确认入库
-        </button>
-      </main>
-    </>
-  );
-}
-
-function Products({ setView }) {
-  return (
-    <>
-      <TopBar title="商品管理" subtitle="库存主数据" />
-      <main className="space-y-5 px-4 pb-28 pt-4">
-        <SearchBar placeholder="搜索商品、品牌、型号" />
-        <div className="no-scrollbar flex gap-2 overflow-x-auto">
-          {["全部", "分类", "品牌", "型号", "低库存"].map((chip, index) => (
-            <button className={`whitespace-nowrap rounded-full px-4 py-1.5 text-[15px] ${index === 0 ? "bg-primary text-white" : "bg-surface-high text-text-secondary"}`} key={chip}>
-              {chip}
-            </button>
-          ))}
-        </div>
-        <Card className="overflow-hidden">
-          {products.map((item) => <ProductRow item={item} key={item.name} />)}
-        </Card>
-        <button className="fixed bottom-24 right-[calc(50%-178px)] grid h-14 w-14 place-items-center rounded-full bg-primary text-white shadow-lift active:scale-95" onClick={() => setView("stockIn")} aria-label="新增商品">
-          <Plus size={28} />
-        </button>
-      </main>
-    </>
-  );
-}
-
-function Categories() {
-  return (
-    <>
-      <TopBar title="分类管理" subtitle="报价与配件类型" />
-      <main className="space-y-5 px-4 pb-28 pt-5">
-        <SearchBar placeholder="搜索分类或子类型" />
-        <Card className="overflow-hidden">
-          {categories.map((category) => {
-            const Icon = category.icon;
-            return (
-              <div className="flex min-h-[68px] items-center gap-3 border-b border-outline-soft/35 px-4 py-3 last:border-b-0" key={category.name}>
-                <span className={`grid h-11 w-11 place-items-center rounded-xl ${category.accent}`}>
-                  <Icon size={22} />
-                </span>
-                <div className="flex-1">
-                  <p className="text-[17px] font-semibold leading-[22px]">{category.name}</p>
-                  <p className="text-[15px] leading-[20px] text-text-secondary">{category.count} 个型号 / 子类型</p>
-                </div>
-                <ChevronRight className="text-outline-soft" size={20} />
-              </div>
-            );
-          })}
-        </Card>
-      </main>
-    </>
-  );
-}
-
-function Audit() {
-  return (
-    <>
-      <TopBar title="库存盘点" subtitle="任务列表" />
-      <main className="space-y-5 px-4 pb-28 pt-5">
-        <div className="grid grid-cols-2 gap-4">
-          <Card className="p-4">
-            <p className="text-[15px] text-text-secondary">进行中</p>
-            <p className="mt-2 text-[28px] font-bold leading-[34px]">3</p>
-          </Card>
-          <Card className="p-4">
-            <p className="text-[15px] text-text-secondary">今日完成</p>
-            <p className="mt-2 text-[28px] font-bold leading-[34px]">9</p>
-          </Card>
-        </div>
-        <Section title="盘点任务">
-          <div className="space-y-3">
-            {audits.map((task) => (
-              <Card className="p-4" key={task.title}>
-                <div className="mb-3 flex items-center justify-between">
-                  <div>
-                    <p className="text-[17px] font-semibold leading-[22px]">{task.title}</p>
-                    <p className="text-[15px] leading-[20px] text-text-secondary">{task.detail}</p>
-                  </div>
-                  <Camera className="text-primary" size={22} />
-                </div>
-                <div className="h-2 rounded-full bg-surface-high">
-                  <div className="h-full rounded-full bg-primary" style={{ width: `${task.progress}%` }} />
-                </div>
-              </Card>
-            ))}
-          </div>
-        </Section>
-      </main>
-    </>
-  );
-}
-
-function Reports() {
-  return (
-    <>
-      <TopBar title="数据统计" subtitle="运营报表" />
-      <main className="space-y-5 px-4 pb-28 pt-5">
-        <Card className="p-4">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <p className="text-[15px] text-text-secondary">本月库存周转</p>
-              <p className="mt-1 text-[34px] font-bold leading-[41px]">86.4%</p>
-            </div>
-            <span className="grid h-12 w-12 place-items-center rounded-full bg-green-50 text-success">
-              <TrendingUp size={24} />
-            </span>
-          </div>
-          <div className="flex h-32 items-end gap-2">
-            {[42, 64, 51, 78, 58, 92, 86].map((height, index) => (
-              <div className="flex flex-1 flex-col items-center gap-2" key={height}>
-                <div className="w-full rounded-t-lg bg-primary/80" style={{ height: `${height}%` }} />
-                <span className="text-[11px] text-text-secondary">{index + 5}</span>
-              </div>
-            ))}
-          </div>
-        </Card>
-        <Card className="overflow-hidden">
-          {reportRows.map(([label, value, delta]) => (
-            <div className="flex items-center justify-between border-b border-outline-soft/35 px-4 py-3 last:border-b-0" key={label}>
-              <p className="text-[17px] leading-[22px]">{label}</p>
-              <div className="text-right">
-                <p className="text-[17px] font-semibold leading-[22px]">{value}</p>
-                <p className="text-[13px] leading-[18px] text-success">{delta}</p>
-              </div>
-            </div>
-          ))}
-        </Card>
-        <Card className="flex items-center gap-3 p-4">
-          <DatabaseBackup className="text-secondary" size={24} />
-          <div className="flex-1">
-            <p className="text-[17px] font-semibold leading-[22px]">数据备份与恢复</p>
-            <p className="text-[15px] leading-[20px] text-text-secondary">最后备份：今天 10:42</p>
-          </div>
-          <ChevronRight className="text-outline-soft" size={20} />
-        </Card>
-      </main>
-    </>
-  );
-}
-
-function TabBar({ view, setView }) {
-  return (
-    <nav className="glass absolute bottom-0 left-0 right-0 z-30 grid grid-cols-5 border-t border-outline-soft/40 px-2 pb-5 pt-2">
-      {tabs.map((tab) => {
-        const Icon = tab.icon;
-        const active = tab.id === view;
-        return (
-          <button className={`flex flex-col items-center gap-1 rounded-xl py-1 text-[11px] font-semibold ${active ? "text-primary" : "text-text-secondary"}`} key={tab.id} onClick={() => setView(tab.id)}>
-            <Icon size={21} />
-            <span>{tab.label}</span>
+            </SettingRow>
+          </section>
+          <button className="mt-5 flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-ios-blue text-[11px] font-bold text-white shadow-[0_10px_22px_rgba(0,122,255,0.24)] active:scale-[0.99]">
+            <Printer size={13} />
+            Print Label
           </button>
-        );
-      })}
-    </nav>
-  );
+          <button className="mx-auto mt-3 flex items-center gap-1 text-[10px] font-semibold text-ios-blue">
+            <FileText size={12} />
+            Save as PDF
+          </button>
+        </div>
+      </div>
+    </main>
+  )
+}
+
+function PromptBar() {
+  return (
+    <div className="fixed bottom-3 left-1/2 z-30 w-[min(582px,calc(100vw-24px))] -translate-x-1/2">
+      <div className="mb-2 flex gap-2 overflow-hidden">
+        {suggestions.map((suggestion, index) => (
+          <button
+            key={suggestion}
+            className="min-w-0 shrink rounded-full border border-[#bbb7ee] bg-white/80 px-4 py-2 text-sm shadow-sm backdrop-blur-xl"
+          >
+            <span className="block max-w-[250px] truncate">
+              {suggestion}
+              {index === 0 ? '  1' : ''}
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="glass flex min-h-[86px] items-center rounded-[22px] border border-black/10 px-4 shadow-float">
+        <div className="flex-1 text-sm text-ios-gray">
+          <p className="mb-4">您想更改或创建什么内容?</p>
+          <div className="flex items-center gap-5 text-ios-ink">
+            <Plus size={20} />
+            <span className="text-lg">/</span>
+          </div>
+        </div>
+        <div className="flex items-center gap-3 text-ios-ink">
+          <Upload size={17} />
+          <Palette size={17} />
+          <button className="rounded-full bg-black/5 px-3 py-2 text-sm font-semibold">3.1 Pro</button>
+          <Sparkles size={18} />
+          <button className="grid h-9 w-9 place-items-center rounded-full bg-black/5 text-ios-gray">
+            <ArrowLeft size={16} className="rotate-90" />
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function BottomControls() {
+  return (
+    <div className="fixed bottom-4 right-5 z-30 hidden items-center gap-3 md:flex">
+      <div className="flex rounded-full border border-black/10 bg-white/75 p-1 shadow-sm backdrop-blur-xl">
+        <IconButton label="撤销" disabled>
+          <Undo2 size={16} />
+        </IconButton>
+        <IconButton label="重做" disabled>
+          <Redo2 size={16} />
+        </IconButton>
+      </div>
+      <button className="h-10 rounded-full border border-black/10 bg-white/75 px-4 text-sm font-semibold shadow-sm backdrop-blur-xl">54%</button>
+      <IconButton label="帮助">?</IconButton>
+    </div>
+  )
 }
 
 export default function App() {
-  const [view, setView] = React.useState("dashboard");
-
-  const screens = {
-    dashboard: <Dashboard setView={setView} />,
-    stockIn: <StockIn setView={setView} />,
-    products: <Products setView={setView} />,
-    categories: <Categories />,
-    audit: <Audit />,
-    reports: <Reports />,
-  };
+  const year = useMemo(() => new Date().getFullYear(), [])
 
   return (
-    <div className="min-h-screen px-0 py-0 sm:grid sm:place-items-center sm:p-6">
-      <div className="relative mx-auto min-h-screen w-full max-w-[390px] overflow-hidden bg-surface-secondary shadow-lift sm:min-h-[844px] sm:rounded-[34px] sm:ring-8 sm:ring-black/5">
-        {screens[view]}
-        <TabBar view={view} setView={setView} />
+    <div className="canvas-grid min-h-screen overflow-hidden font-sans text-ios-ink">
+      <TopBar />
+      <SidePanel />
+      <PhonePreview />
+      <Toolbar />
+      <PromptBar />
+      <BottomControls />
+      <div className="fixed bottom-4 left-4 z-30 hidden rounded-full border border-black/10 bg-white/75 px-4 py-3 text-xs font-medium shadow-sm backdrop-blur-xl md:block">
+        Inventory label workflow · {year}
       </div>
     </div>
-  );
+  )
 }
